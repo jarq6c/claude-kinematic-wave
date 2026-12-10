@@ -1996,7 +1996,7 @@ packages:
   size: 24791
   timestamp: 1792622774790
 - pypi: ./
-  name: example-package
+  name: kinematic-wave-solver
   requires_dist:
   - numpy>=2.1
   requires_python: '>=3.13'

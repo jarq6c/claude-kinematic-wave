@@ -1,6 +1,6 @@
-# example_package
+# kinematic_wave_solver
 
-`example_package` is the example project in a template for Python projects
+`kinematic_wave_solver` is the example project in a template for Python projects
 developed with [Claude Code](https://code.claude.com/docs). It provides one
 function, `nash_sutcliffe_efficiency`, which scores simulated streamflow against
 observed streamflow. Its purpose is to show how a requirement in `SPEC.md`
@@ -18,7 +18,7 @@ pixi install
 ## Usage
 
 ```python
-from example_package.metrics import nash_sutcliffe_efficiency
+from kinematic_wave_solver.metrics import nash_sutcliffe_efficiency
 
 nash_sutcliffe_efficiency(
     simulated=[2.0, 3.0, 2.0, 4.0, 4.0],

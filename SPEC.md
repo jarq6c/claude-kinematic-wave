@@ -36,7 +36,7 @@ of this file.
 
 ## Purpose
 
-`example_package` demonstrates the workflow this repository sets up, from a
+`kinematic_wave_solver` demonstrates the workflow this repository sets up, from a
 written requirement to tested code. It provides one small function that
 scores simulated streamflow against observed streamflow. Its audience is
 developers learning that workflow, who can use it as a reference for how a
@@ -67,7 +67,7 @@ adds public code, and acceptance criteria.
 - **Description:** Provide a function that scores simulated streamflow
   against observed streamflow using the Nash-Sutcliffe efficiency (NSE).
 - **Interface:**
-  - Module: `example_package.metrics`
+  - Module: `kinematic_wave_solver.metrics`
   - Signature:
     `nash_sutcliffe_efficiency(simulated: ArrayLike, observed: ArrayLike) -> float`
   - Inputs: `simulated` and `observed`, array-like series of streamflow in
