@@ -39,10 +39,10 @@ of this file.
 `kinematic_wave_solver` computes the runoff hydrograph from a single, uniform
 hillslope (an overland flow plane) during and after a storm. It solves the
 one-dimensional kinematic wave equation with an explicit finite-difference
-scheme, following the overland flow model in the HEC-HMS Technical Reference
-Manual, "Kinematic Wave Transform Model." Its audience is hydrologists and
-students who want a small, readable solver whose results can be checked
-against analytical solutions.
+scheme in conservation form, for the overland flow problem described in the
+HEC-HMS Technical Reference Manual, "Kinematic Wave Transform Model." Its
+audience is hydrologists and students who want a small, readable solver whose
+results can be checked against analytical solutions.
 
 ## Scope
 
@@ -50,12 +50,15 @@ against analytical solutions.
 
 - One planar overland flow plane of unit width, with uniform length, slope,
   and Manning roughness.
-- A constant rainfall rate over a given duration, followed by no rainfall.
+- A constant rainfall rate for a given number of time steps, followed by no
+  rainfall.
 - A constant infiltration rate, subtracted from rainfall to give rainfall
   excess.
 - The unit discharge at the bottom of the plane over time (the outlet
-  hydrograph).
-- A plot of that hydrograph, unit discharge against time.
+  hydrograph), in physical units.
+- A dimensionless version of that hydrograph, with time and unit discharge
+  each scaled from 0.0 to 1.0.
+- A Plotly figure of the dimensionless hydrograph.
 - Validating inputs and reporting invalid ones with clear errors.
 
 ### Non-goals
@@ -66,13 +69,17 @@ against analytical solutions.
   initial-and-constant losses.
 - U.S. customary units. All inputs and outputs use SI units, except the
   rainfall and infiltration rates, which use millimeters per hour.
-- The conservation-form scheme that HEC-HMS switches to when its stability
-  factor exceeds 1, and adaptive time stepping. Inputs that violate the
-  stability condition are rejected instead.
+- The HEC-HMS standard-form scheme (its Equation 9), the switch between
+  schemes on its stability factor, and adaptive time stepping. Inputs that
+  violate the stability condition are rejected instead.
 - Water depth or discharge at points other than the outlet, as public output.
+- Rendering or displaying figures, and depending on Panel. The figure is
+  returned as data for the caller to display.
 - Reading or writing data files.
 
 ## Background
+
+### Governing equations
 
 Shallow flow over a plane of unit width follows the continuity equation
 
@@ -91,6 +98,41 @@ equals $h$.
 The rainfall excess rate is the rainfall rate minus the infiltration rate,
 or zero when infiltration is greater:
 `excess_rate = max(rainfall_rate - infiltration_rate, 0)`.
+Infiltration happens only while rain falls, so the infiltration rate that
+applies is `min(rainfall_rate, infiltration_rate)`.
+
+### Numerical scheme
+
+The plane is divided into $N$ segments of length $\Delta x = L / N$, with
+nodes $x_i = i \Delta x$ for $i = 0, \ldots, N$, and time into steps of
+length $\Delta t$, with $t_k = k \Delta t$ for $k = 0, \ldots, K$. Let
+$h_{i,k}$ be the depth at node $i$ and time $t_k$, and
+$q_{i,k} = \alpha h_{i,k}^m$. Rainfall excess is constant within each time
+step and uniform along the plane: $i_{e,k} = i_e$ for $k < K_r$, the number
+of rainfall steps, and $i_{e,k} = 0$ afterward.
+
+Each step updates every node except the upstream one with an explicit,
+first-order upwind scheme in conservation form:
+
+$$h_{i,k+1} = h_{i,k} + \Delta t \, i_{e,k} - \frac{\Delta t}{\Delta x} \left( q_{i,k} - q_{i-1,k} \right), \qquad i = 1, \ldots, N$$
+
+Boundary condition: no inflow at the top of the plane, $h_{0,k} = 0.0$ for
+all $k$. Initial condition: the plane starts dry, $h_{i,0} = 0.0$ for all
+$i$. The outlet hydrograph is $q_{N,k}$ for $k = 0, \ldots, K$.
+
+Because each flux $q_{i,k}$ leaves one node and enters the next, the water
+on the plane changes only by rainfall excess added and outflow leaving at
+node $N$. Over the whole simulation, with storage
+$\Delta x \sum_{i=1}^{N} h_{i,K}$ at the end and outflow
+$\Delta t \sum_{k=0}^{K-1} q_{N,k}$, this balance holds exactly apart from
+floating-point round-off.
+
+The scheme is stable when the Courant number $c \Delta t / \Delta x$ is at
+most 1, where $c = m \alpha h^{m-1}$ is the kinematic wave speed. The highest
+speed in this problem occurs at the equilibrium depth
+$h_e = (i_e L / \alpha)^{1/m}$.
+
+### Analytical solutions
 
 For constant excess $i_e$ on a plane of length $L$, starting dry, the
 method of characteristics gives these outlet values, used as test oracles:
@@ -113,14 +155,14 @@ Several acceptance criteria use this case:
 | Manning roughness | 0.1 s/m^(1/3) |
 | Rainfall rate | 50 mm/h |
 | Infiltration rate | 10 mm/h |
-| Rainfall duration | 3600 s |
-| Simulation duration | 10800 s |
-| Number of segments | 50 |
 | Time step | 2 s |
+| Number of rainfall steps | 1800 (rain for 3600 s) |
+| Number of time steps | 5400 (simulate 10800 s) |
+| Number of segments | 50 |
 
 Derived values: $\alpha = 1.0$ m^(1/3)/s, $i_e = 40$ mm/h
-$= 1.1111 \times 10^{-5}$ m/s, $q_e = 1.1111 \times 10^{-3}$ m²/s, and
-$t_e = 1519.5$ s.
+$= 1.1111 \times 10^{-5}$ m/s, $q_e = 1.1111 \times 10^{-3}$ m²/s,
+$t_e = 1519.5$ s, and a Courant number of 0.110.
 
 ## Requirements
 
@@ -136,13 +178,8 @@ part of this project. Its code and tests will be removed in a later PR.
 
 - **Description:** Provide a function that computes the unit discharge at the
   bottom of a planar hillslope over time, for constant rainfall and
-  infiltration rates. It solves the kinematic wave equation with the
-  explicit standard-form finite-difference scheme of HEC-HMS (Equation 9 of
-  the Kinematic Wave Transform Model chapter, after Leclerc and Schaake), with
-  flow computed from $q = \alpha h^m$. The plane starts dry ($h = 0$
-  everywhere at $t = 0$), and no water enters at its upstream end
-  ($h = 0$ at $x = 0$ for all $t$). Rainfall excess is constant within each
-  time step and uniform along the plane.
+  infiltration rates, using the numerical scheme, boundary condition, and
+  initial condition under Background.
 - **Interface:**
   - Module: `kinematic_wave_solver.overland_flow`
   - Signature (all arguments keyword-only):
@@ -155,10 +192,10 @@ part of this project. Its code and tests will be removed in a later PR.
         roughness: float,
         rainfall_rate: float,
         infiltration_rate: float,
-        rainfall_duration: float,
-        simulation_duration: float,
-        number_of_segments: int,
         time_step: float,
+        number_of_rainfall_steps: int,
+        number_of_time_steps: int,
+        number_of_segments: int,
     ) -> Hydrograph
     ```
 
@@ -169,32 +206,29 @@ part of this project. Its code and tests will be removed in a later PR.
       the one-third power.
     - `rainfall_rate`, `infiltration_rate`: constant rates, in millimeters
       per hour.
-    - `rainfall_duration`: time from the start during which rain falls, in
-      seconds.
-    - `simulation_duration`: total simulated time, in seconds.
-    - `number_of_segments`: number of equal distance steps along the plane.
     - `time_step`: computation time step, in seconds.
+    - `number_of_rainfall_steps`: number of time steps, from the start,
+      during which rain falls.
+    - `number_of_time_steps`: total number of time steps to simulate.
+    - `number_of_segments`: number of equal distance steps along the plane.
   - Returns: a `Hydrograph`, a frozen dataclass in the same module with two
-    one-dimensional `numpy.float64` arrays of equal length:
-    - `time`: times from 0 to `simulation_duration` at every time step, in
-      seconds.
+    one-dimensional `numpy.float64` arrays of equal length, in physical
+    units:
+    - `time`: times from 0 to `number_of_time_steps * time_step` at every
+      time step, in seconds.
     - `unit_discharge`: unit discharge at the outlet at each time, in square
       meters per second.
   - Raises `ValueError`, with a message naming the argument, if:
     - any argument is not finite;
-    - `plane_length`, `slope`, `roughness`, `time_step`, or
-      `simulation_duration` is not greater than zero;
-    - `rainfall_rate`, `infiltration_rate`, or `rainfall_duration` is
-      negative;
-    - `rainfall_duration` is greater than `simulation_duration`;
+    - `plane_length`, `slope`, `roughness`, or `time_step` is not greater
+      than zero;
+    - `rainfall_rate` or `infiltration_rate` is negative;
+    - `number_of_time_steps` is less than 1;
+    - `number_of_rainfall_steps` is negative or greater than
+      `number_of_time_steps`;
     - `number_of_segments` is less than 2;
-    - `simulation_duration` or `rainfall_duration` is not a whole multiple
-      of `time_step`;
-    - the Courant number $c \Delta t / \Delta x$ is greater than 1, where
-      $c = m \alpha h_e^{m-1}$ is the kinematic wave speed at the
-      equilibrium depth $h_e = (i_e L / \alpha)^{1/m}$ and
-      $\Delta x$ = `plane_length / number_of_segments`. With no rainfall
-      excess, this check does not apply.
+    - the Courant number at the equilibrium depth (see Background) is
+      greater than 1. With no rainfall excess, this check does not apply.
 - **Acceptance criteria:**
   - For the reference case, `time` starts at 0 s, ends at 10800 s, and has
     5401 values spaced 2 s apart, and `unit_discharge` has the same length.
@@ -208,48 +242,93 @@ part of this project. Its code and tests will be removed in a later PR.
   - For the reference case, after rainfall stops, for every unit discharge
     greater than $0.05 q_e$, its time differs from the recession solution's
     time for that discharge by no more than $0.05 t_e$ (76 s).
-  - For the reference case, the total outflow volume (the trapezoidal
-    integral of unit discharge over time) plus the water still on the plane
-    at the end is within 1% of the total rainfall excess,
-    $i_e L t_r = 4.0$ m² per meter of width.
+  - Total mass balance: for the reference case, total rainfall minus total
+    infiltration minus total outflow minus the water still on the plane at
+    the end is within $10^{-10}$ of the total rainfall excess,
+    $i_e L t_r = 4.0$ m² per meter of width, in relative terms. Totals are
+    taken over the whole simulation, for the whole plane: total rainfall is
+    $50 \text{ mm/h} \times L \times t_r$, total infiltration is
+    $10 \text{ mm/h} \times L \times t_r$, and total outflow and the water
+    left on the plane are the sums defined under Numerical scheme. The
+    water left on the plane is included because the plane has not fully
+    drained when the simulation ends.
   - Every unit discharge is greater than or equal to 0.
   - When the infiltration rate equals or exceeds the rainfall rate, every
     unit discharge is exactly 0.
-  - When the rainfall duration is 0, every unit discharge is exactly 0.
+  - When the number of rainfall steps is 0, every unit discharge is
+    exactly 0.
   - Inputs that give a Courant number above 1, such as the reference case
     with a time step of 20 s and 100 segments (Courant number 2.19), raise
     `ValueError`.
   - Each invalid input listed under Raises produces `ValueError`.
 
-### REQ-003-PLOT: Plot the outlet hydrograph
+### REQ-003-PLOT: Build a Plotly figure of a dimensionless hydrograph
 
-- **Description:** Provide a function that draws a hydrograph, unit
-  discharge against time, with Matplotlib.
+- **Description:** Provide a function that returns a Plotly figure of a
+  dimensionless hydrograph, scaled discharge against scaled time, as a
+  dictionary that Panel's Plotly pane (`panel.pane.Plotly`) accepts and can
+  update by patching: changing a trace's data in place and triggering the
+  pane to refresh.
 - **Interface:**
   - Module: `kinematic_wave_solver.plotting`
   - Signature:
-    `plot_hydrograph(hydrograph: Hydrograph, ax: matplotlib.axes.Axes | None = None) -> matplotlib.axes.Axes`
-  - Inputs: `hydrograph`, the result of `simulate_overland_flow`; `ax`, the
-    axes to draw on, or `None` to create a new figure and axes.
-  - Returns: the axes drawn on.
+    `plot_hydrograph(hydrograph: DimensionlessHydrograph) -> dict[str, Any]`
+  - Inputs: `hydrograph`, the result of `make_dimensionless`
+    (REQ-004-DIM).
+  - Returns: a dictionary with exactly two keys:
+    - `"data"`: a list holding one `plotly.graph_objects.Scatter`, drawn as
+      a line.
+    - `"layout"`: a `plotly.graph_objects.Layout`.
   - Raises `ImportError` with a message naming the optional dependency to
-    install when Matplotlib is not installed.
+    install when Plotly is not installed.
 - **Acceptance criteria:**
-  - The returned axes hold exactly one line, whose x data equals
-    `hydrograph.time` converted to minutes and whose y data equals
-    `hydrograph.unit_discharge`.
-  - The x-axis label is "Time (min)" and the y-axis label is
-    "Unit discharge (m²/s)".
-  - When `ax` is given, the function draws on it and returns the same
-    object.
-  - The package imports and `simulate_overland_flow` runs without
-    Matplotlib installed.
+  - The dictionary's keys are exactly `"data"` and `"layout"`.
+  - `"data"` holds exactly one `plotly.graph_objects.Scatter`, with mode
+    `"lines"`, whose x values equal `scaled_time` and whose y values equal
+    `scaled_discharge`.
+  - The x-axis title is "Scaled time (-)" and the y-axis title is
+    "Scaled unit discharge (-)".
+  - `plotly.graph_objects.Figure(**figure)` builds a figure from the result
+    without error.
+  - Setting the scatter's `y` to new values changes the dictionary's
+    `"data"` entry in place, so a pane holding the dictionary shows the
+    change when triggered.
+  - The package imports, and `simulate_overland_flow` and
+    `make_dimensionless` run, without Plotly installed.
+
+### REQ-004-DIM: Scale a hydrograph to dimensionless form
+
+- **Description:** Provide a function that converts a hydrograph in physical
+  units to a dimensionless one, with time and unit discharge each scaled
+  from 0.0 to 1.0. Scaled time is time divided by the last time in the
+  hydrograph. Scaled discharge is unit discharge divided by the peak (the
+  largest) unit discharge in the hydrograph.
+- **Interface:**
+  - Module: `kinematic_wave_solver.dimensionless`
+  - Signature:
+    `make_dimensionless(hydrograph: Hydrograph) -> DimensionlessHydrograph`
+  - Inputs: `hydrograph`, the result of `simulate_overland_flow`.
+  - Returns: a `DimensionlessHydrograph`, a frozen dataclass in the same
+    module with two one-dimensional `numpy.float64` arrays of the same
+    length as the input:
+    - `scaled_time`: dimensionless time, from 0.0 to 1.0.
+    - `scaled_discharge`: dimensionless unit discharge, from 0.0 to 1.0.
+  - Raises `ValueError` if the peak unit discharge is 0, because the
+    discharge cannot be scaled.
+- **Acceptance criteria:**
+  - For the reference case, `scaled_time` starts at exactly 0.0 and ends at
+    exactly 1.0, and equals `time / 10800`.
+  - For the reference case, the largest value of `scaled_discharge` is
+    exactly 1.0, every value is between 0.0 and 1.0, and the values equal
+    `unit_discharge` divided by its largest value.
+  - A hydrograph whose unit discharge is all zero raises `ValueError`.
 
 ## Constraints
 
 - Python 3.13 or newer.
-- NumPy is the only required runtime dependency. Matplotlib is an optional
-  dependency, needed only for plotting (REQ-003-PLOT).
+- NumPy is the only required runtime dependency. Plotly is an optional
+  dependency, needed only for plotting (REQ-003-PLOT). Panel is not a
+  dependency.
 - Development environments are supported on `linux-64` only, for now.
 - Licensed under the Apache License 2.0.
 
