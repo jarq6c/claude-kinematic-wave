@@ -52,8 +52,9 @@ results can be checked against analytical solutions.
   and Manning roughness.
 - A constant rainfall rate for a given number of time steps, followed by no
   rainfall.
-- A constant infiltration rate, subtracted from rainfall to give rainfall
-  excess.
+- Infiltration at a constant capacity for the whole simulation, into an
+  infinite subsurface reservoir, limited only by the water on the surface
+  (infiltration excess, never storage limited).
 - The unit discharge at the bottom of the plane over time (the outlet
   hydrograph), in physical units.
 - A dimensionless version of that hydrograph, with time and unit discharge
@@ -83,49 +84,68 @@ results can be checked against analytical solutions.
 
 Shallow flow over a plane of unit width follows the continuity equation
 
-$$\frac{\partial h}{\partial t} + \frac{\partial q}{\partial x} = i_e$$
+$$\frac{\partial h}{\partial t} + \frac{\partial q}{\partial x} = r(t) - f_a(x, t)$$
 
 and the kinematic approximation of Manning's equation in SI units
 
 $$q = \alpha h^m, \qquad \alpha = \frac{\sqrt{S_0}}{n}, \qquad m = \frac{5}{3}$$
 
 where $h$ is the flow depth (m), $q$ the unit discharge (m²/s), $x$ the
-distance down the plane (m), $t$ time (s), $i_e$ the rainfall excess rate
-(m/s), $S_0$ the slope (m/m), and $n$ the Manning roughness
-coefficient (s/m^(1/3)). Per unit width, the flow area $A$ in HEC-HMS
-equals $h$.
+distance down the plane (m), $t$ time (s), $r$ the rainfall rate (m/s),
+$f_a$ the actual infiltration rate (m/s), $S_0$ the slope (m/m), and $n$ the
+Manning roughness coefficient (s/m^(1/3)). Per unit width, the flow area $A$
+in HEC-HMS equals $h$.
 
-The rainfall excess rate is the rainfall rate minus the infiltration rate,
-or zero when infiltration is greater:
-`excess_rate = max(rainfall_rate - infiltration_rate, 0)`.
-Infiltration happens only while rain falls, so the infiltration rate that
-applies is `min(rainfall_rate, infiltration_rate)`.
+Rainfall and infiltration are accounted for separately. Rain falls at a
+constant rate $r$ for the first $t_r$ seconds and then stops. Infiltration
+drains water from the surface into an infinite subsurface reservoir at a
+constant capacity $f$ for the whole simulation, during and after rain. The
+reservoir never fills, so the regime is infiltration excess and is never
+storage limited. Infiltration cannot remove more water than is on the
+surface, so where the surface is dry, the actual rate $f_a$ is less than
+$f$. While rain falls on a wet surface, the net rate is the rainfall excess
+$i_e = r - f$, or zero when $f \ge r$.
 
 ### Numerical scheme
 
 The plane is divided into $N$ segments of length $\Delta x = L / N$, with
 nodes $x_i = i \Delta x$ for $i = 0, \ldots, N$, and time into steps of
 length $\Delta t$, with $t_k = k \Delta t$ for $k = 0, \ldots, K$. Let
-$h_{i,k}$ be the depth at node $i$ and time $t_k$, and
-$q_{i,k} = \alpha h_{i,k}^m$. Rainfall excess is constant within each time
-step and uniform along the plane: $i_{e,k} = i_e$ for $k < K_r$, the number
-of rainfall steps, and $i_{e,k} = 0$ afterward.
+$h_{i,k}$ be the depth at node $i$ and time $t_k$. Rainfall is constant
+within each time step and uniform along the plane: $r_k = r$ for
+$k < K_r$, the number of rainfall steps, and $r_k = 0$ afterward.
 
-Each step updates every node except the upstream one with an explicit,
-first-order upwind scheme in conservation form:
+The scheme is written in depth $h$ alone, with Manning's equation
+substituted for $q$. Each step updates every node except the upstream one
+in two parts. First, an explicit, first-order upwind step in conservation
+form adds rainfall and moves water down the plane:
 
-$$h_{i,k+1} = h_{i,k} + \Delta t \, i_{e,k} - \frac{\Delta t}{\Delta x} \left( q_{i,k} - q_{i-1,k} \right), \qquad i = 1, \ldots, N$$
+$$h^{*}_{i,k+1} = h_{i,k} + \Delta t \, r_k - \frac{\alpha \Delta t}{\Delta x} \left( h_{i,k}^{m} - h_{i-1,k}^{m} \right), \qquad i = 1, \ldots, N$$
+
+Then infiltration removes water at the capacity rate, but never more than
+is there:
+
+$$F_{i,k} = \min \left( \Delta t \, f, \; h^{*}_{i,k+1} \right), \qquad h_{i,k+1} = h^{*}_{i,k+1} - F_{i,k}$$
 
 Boundary condition: no inflow at the top of the plane, $h_{0,k} = 0.0$ for
 all $k$. Initial condition: the plane starts dry, $h_{i,0} = 0.0$ for all
-$i$. The outlet hydrograph is $q_{N,k}$ for $k = 0, \ldots, K$.
+$i$. The outlet hydrograph is $q_{N,k} = \alpha h_{N,k}^m$ for
+$k = 0, \ldots, K$.
 
-Because each flux $q_{i,k}$ leaves one node and enters the next, the water
-on the plane changes only by rainfall excess added and outflow leaving at
-node $N$. Over the whole simulation, with storage
-$\Delta x \sum_{i=1}^{N} h_{i,K}$ at the end and outflow
-$\Delta t \sum_{k=0}^{K-1} q_{N,k}$, this balance holds exactly apart from
-floating-point round-off.
+The scheme advances depth, not discharge, for two reasons. It conserves
+mass: each flux leaves one node and enters the next, so the water on the
+plane changes only by rainfall added, infiltration removed, and outflow
+leaving at node $N$. And it can start from a dry plane: the same scheme
+written in $q$ advances $q$ at the wave speed $c = dq/dh$, which is zero
+when $q = 0$, so a plane that starts dry would never begin to flow.
+
+Over the whole simulation, these totals per meter of plane width balance
+exactly, apart from floating-point round-off:
+
+- Rainfall: $\Delta t \, N \Delta x \sum_{k=0}^{K-1} r_k$.
+- Infiltration: $\Delta x \sum_{k=0}^{K-1} \sum_{i=1}^{N} F_{i,k}$.
+- Outflow: $\Delta t \sum_{k=0}^{K-1} q_{N,k}$.
+- Storage at the end: $\Delta x \sum_{i=1}^{N} h_{i,K}$.
 
 The scheme is stable when the Courant number $c \Delta t / \Delta x$ is at
 most 1, where $c = m \alpha h^{m-1}$ is the kinematic wave speed. The highest
@@ -134,15 +154,22 @@ $h_e = (i_e L / \alpha)^{1/m}$.
 
 ### Analytical solutions
 
-For constant excess $i_e$ on a plane of length $L$, starting dry, the
-method of characteristics gives these outlet values, used as test oracles:
+For a plane of length $L$, starting dry, with rainfall rate $r$ greater
+than the infiltration capacity $f$, the method of characteristics gives
+these outlet values, used as test oracles:
 
 - Equilibrium unit discharge: $q_e = i_e L$.
 - Time to equilibrium: $t_e = \left( L / (\alpha i_e^{m-1}) \right)^{1/m}$.
 - Rising limb, for $0 \le t \le t_e$: $q(t) = \alpha (i_e t)^m$.
-- Recession, after rainfall stops at $t_r \ge t_e$: each outlet discharge
-  $q$ between 0 and $q_e$ occurs at time
-  $t = t_r + (L - q / i_e) / (m \alpha^{1/m} q^{(m-1)/m})$.
+- Recession, after rainfall stops at $t_r \ge t_e$: depth falls at rate $f$
+  along each characteristic. Each outlet discharge $q$ between 0 and $q_e$
+  occurs at time $t = t_r + (h_0 - h) / f$, where
+  $h = (q / \alpha)^{1/m}$ is the outlet depth,
+  $x_0 = (f L + q) / r$ is where that characteristic started when rain
+  stopped, and $h_0 = (i_e x_0 / \alpha)^{1/m}$ is its depth then.
+- The outlet goes dry ($q = 0$) at
+  $t_d = t_r + \left( i_e f L / (r \alpha) \right)^{1/m} / f$, and the
+  whole plane is dry from then on.
 
 ### Reference case
 
@@ -162,7 +189,8 @@ Several acceptance criteria use this case:
 
 Derived values: $\alpha = 1.0$ m^(1/3)/s, $i_e = 40$ mm/h
 $= 1.1111 \times 10^{-5}$ m/s, $q_e = 1.1111 \times 10^{-3}$ m²/s,
-$t_e = 1519.5$ s, and a Courant number of 0.110.
+$t_e = 1519.5$ s, $t_d = 5914.1$ s, a total rainfall of 5.0 m² per meter of
+width, and a Courant number of 0.110.
 
 ## Requirements
 
@@ -204,20 +232,28 @@ part of this project. Its code and tests will be removed in a later PR.
     - `slope`: slope of the plane, in meters per meter.
     - `roughness`: Manning roughness coefficient, in seconds per meter to
       the one-third power.
-    - `rainfall_rate`, `infiltration_rate`: constant rates, in millimeters
-      per hour.
+    - `rainfall_rate`: constant rainfall rate while rain falls, in
+      millimeters per hour.
+    - `infiltration_rate`: constant infiltration capacity for the whole
+      simulation, in millimeters per hour.
     - `time_step`: computation time step, in seconds.
     - `number_of_rainfall_steps`: number of time steps, from the start,
       during which rain falls.
     - `number_of_time_steps`: total number of time steps to simulate.
     - `number_of_segments`: number of equal distance steps along the plane.
-  - Returns: a `Hydrograph`, a frozen dataclass in the same module with two
-    one-dimensional `numpy.float64` arrays of equal length, in physical
-    units:
-    - `time`: times from 0 to `number_of_time_steps * time_step` at every
-      time step, in seconds.
-    - `unit_discharge`: unit discharge at the outlet at each time, in square
-      meters per second.
+  - Returns: a `Hydrograph`, a frozen dataclass in the same module, in
+    physical units, with these attributes:
+    - `time`: one-dimensional `numpy.float64` array of times from 0 to
+      `number_of_time_steps * time_step` at every time step, in seconds.
+    - `unit_discharge`: one-dimensional `numpy.float64` array, the same
+      length as `time`, of unit discharge at the outlet at each time, in
+      square meters per second.
+    - `total_rainfall`, `total_infiltration`, `final_storage`: the totals
+      defined under Numerical scheme, as floats, in square meters (cubic
+      meters per meter of plane width).
+    - `units`: a read-only mapping from the name of each attribute above to
+      its unit, as a UDUNITS string: `"s"` for `time`, `"m2 s-1"` for
+      `unit_discharge`, and `"m2"` for the three totals.
   - Raises `ValueError`, with a message naming the argument, if:
     - any argument is not finite;
     - `plane_length`, `slope`, `roughness`, or `time_step` is not greater
@@ -241,20 +277,27 @@ part of this project. Its code and tests will be removed in a later PR.
     every unit discharge is within 1% of $q_e = 1.1111 \times 10^{-3}$ m²/s.
   - For the reference case, after rainfall stops, for every unit discharge
     greater than $0.05 q_e$, its time differs from the recession solution's
-    time for that discharge by no more than $0.05 t_e$ (76 s).
-  - Total mass balance: for the reference case, total rainfall minus total
-    infiltration minus total outflow minus the water still on the plane at
-    the end is within $10^{-10}$ of the total rainfall excess,
-    $i_e L t_r = 4.0$ m² per meter of width, in relative terms. Totals are
-    taken over the whole simulation, for the whole plane: total rainfall is
-    $50 \text{ mm/h} \times L \times t_r$, total infiltration is
-    $10 \text{ mm/h} \times L \times t_r$, and total outflow and the water
-    left on the plane are the sums defined under Numerical scheme. The
-    water left on the plane is included because the plane has not fully
-    drained when the simulation ends.
+    time for that discharge by no more than $0.02 t_e$ (30 s).
+  - For the reference case, every unit discharge at or after
+    $t_d + 0.05 t_e$ (5990 s) is exactly 0, and `final_storage` is
+    exactly 0.
+  - Infiltration continues after rain stops: for the reference case,
+    `total_infiltration` is greater than
+    $10 \text{ mm/h} \times L \times t_r = 1.0$ m².
+  - For the reference case, `total_rainfall` is 5.0 m², within $10^{-12}$
+    in relative terms.
+  - Total mass balance: for the reference case,
+    `total_rainfall - total_infiltration - total_outflow - final_storage`
+    is within $10^{-10} \times$ `total_rainfall` of 0, where
+    `total_outflow` is $\Delta t \sum_{k=0}^{K-1} q_{N,k}$, computed from
+    `time` and `unit_discharge`.
+  - For the reference case, `units` maps `time` to `"s"`,
+    `unit_discharge` to `"m2 s-1"`, and each total to `"m2"`, and it
+    cannot be changed.
   - Every unit discharge is greater than or equal to 0.
   - When the infiltration rate equals or exceeds the rainfall rate, every
-    unit discharge is exactly 0.
+    unit discharge is exactly 0, and `total_infiltration` equals
+    `total_rainfall` within $10^{-12}$ in relative terms.
   - When the number of rainfall steps is 0, every unit discharge is
     exactly 0.
   - Inputs that give a Courant number above 1, such as the reference case
@@ -310,9 +353,12 @@ part of this project. Its code and tests will be removed in a later PR.
   - Inputs: `hydrograph`, the result of `simulate_overland_flow`.
   - Returns: a `DimensionlessHydrograph`, a frozen dataclass in the same
     module with two one-dimensional `numpy.float64` arrays of the same
-    length as the input:
+    length as the input, and their units:
     - `scaled_time`: dimensionless time, from 0.0 to 1.0.
     - `scaled_discharge`: dimensionless unit discharge, from 0.0 to 1.0.
+    - `units`: a read-only mapping from `"scaled_time"` and
+      `"scaled_discharge"` to `"1"`, the UDUNITS string for a
+      dimensionless value.
   - Raises `ValueError` if the peak unit discharge is 0, because the
     discharge cannot be scaled.
 - **Acceptance criteria:**
