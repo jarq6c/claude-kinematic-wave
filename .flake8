@@ -1,0 +1,13 @@
+[flake8]
+# Line length follows black's recommended Bugbear setup. black formats to 80
+# (see pyproject.toml). B950 flags only lines more than 10% over
+# max-line-length, so it allows up to 88 for lines black cannot shorten.
+# E501, the strict line-length check, is replaced by B950.
+max-line-length = 80
+extend-select = B950
+# E203 and E701 conflict with black's formatting.
+extend-ignore = E203, E501, E701
+docstring-convention = numpy
+per-file-ignores =
+    # Test functions are named for what they check; docstrings are not required.
+    tests/*: D

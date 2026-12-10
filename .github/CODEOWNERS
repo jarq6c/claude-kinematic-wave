@@ -1,0 +1,28 @@
+# CODEOWNERS: who is asked to review changes to which files.
+#
+# Every line below is commented out, so this file has no effect yet. To use
+# it, uncomment the lines you want and replace @your-username with a GitHub
+# username or an @org/team-name. The last matching line wins.
+#
+# GitHub then requests a review from the owners when a pull request changes
+# their files. To make that review required, turn on "Require review from
+# Code Owners" in the ruleset for main. Leave that off if you work alone: you
+# cannot approve your own pull requests, so it would block every merge.
+#
+# See README.md, "Going further", and
+# https://docs.github.com/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
+
+# Everything in the repository.
+# *                         @your-username
+
+# Files that control what runs automatically: Claude Code settings and
+# hooks, CI workflows, pixi tasks, and the locked environment.
+# /.claude/                 @your-username
+# /.github/                 @your-username
+# /pyproject.toml           @your-username
+# /pixi.lock                @your-username
+
+# Instructions and requirements that steer Claude's work.
+# /CLAUDE.md                @your-username
+# /STYLE.md                 @your-username
+# /SPEC.md                  @your-username

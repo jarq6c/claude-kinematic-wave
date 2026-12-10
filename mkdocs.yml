@@ -1,0 +1,41 @@
+site_name: example_package
+site_description: Example package for the Claude Code Python project template.
+site_url: https://jarq6c.github.io/claude-python-template/
+repo_url: https://github.com/jarq6c/claude-python-template
+
+theme:
+  name: material
+  features:
+    - content.code.copy
+
+plugins:
+  - search
+  - mkdocstrings:
+      handlers:
+        python:
+          paths: [src]
+          options:
+            docstring_style: numpy
+            show_source: true
+            show_signature_annotations: true
+
+markdown_extensions:
+  - admonition
+  - pymdownx.highlight
+  - pymdownx.superfences
+  # Marks up $...$ and $$...$$ as math for KaTeX to typeset in the browser.
+  - pymdownx.arithmatex:
+      generic: true
+
+# KaTeX is pinned to one exact version. Update all three URLs together.
+extra_javascript:
+  - https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js
+  - https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/auto-render.min.js
+  - javascripts/katex.js
+
+extra_css:
+  - https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css
+
+nav:
+  - Home: index.md
+  - API reference: api.md

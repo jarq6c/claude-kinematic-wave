@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Read-only access is enough to check out and test the code.
+permissions:
+  contents: read
+
+# A new push to the same branch or PR cancels the run it replaces.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      # Don't keep the job's token in .git/config; no later step needs it.
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      # Installs pixi and the default environment from pixi.lock. `locked`
+      # fails the run if pixi.lock is out of date with pyproject.toml.
+      - uses: prefix-dev/setup-pixi@v0.11.3
+        with:
+          # Pinned so pixi changes only through a reviewed pull request.
+          pixi-version: v0.86.0
+          cache: true
+          locked: true
+
+      # Format check, lint, type check, and tests, as defined in STYLE.md.
+      - name: Check
+        run: pixi run check
+
+      # Builds the documentation in strict mode, so warnings fail the run.
+      # Publishing happens in docs.yml, only from main.
+      - name: Build docs
+        run: pixi run docs

@@ -1,0 +1,120 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "example_package"
+dynamic = ["version"]
+description = "Example package for the Claude Code Python project template."
+readme = "README.md"
+authors = [
+    { name = "Author Name", email = "author@email.com" },
+]
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+requires-python = ">=3.13"
+dependencies = ["numpy>=2.1"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Education",
+    "Intended Audience :: Science/Research",
+    "Topic :: Scientific/Engineering :: Hydrology",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.13",
+    "Typing :: Typed",
+]
+
+[project.urls]
+Homepage = "https://github.com/jarq6c/claude-python-template"
+Documentation = "https://jarq6c.github.io/claude-python-template"
+Repository = "https://github.com/jarq6c/claude-python-template"
+"Bug Tracker" = "https://github.com/jarq6c/claude-python-template/issues"
+
+[tool.hatch.version]
+# The version is written once, in the package itself. The pattern matches the
+# annotated assignment that STYLE.md requires.
+path = "src/example_package/__init__.py"
+pattern = '^__version__: str = "(?P<version>[^"]+)"'
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/example_package"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src/example_package", "tests", "README.md", "LICENSE"]
+
+# ---------------------------------------------------------------------------
+# Pixi workspace: development environments and tasks.
+# ---------------------------------------------------------------------------
+
+[tool.pixi.workspace]
+channels = ["conda-forge"]
+platforms = ["linux-64"]
+# Older pixi versions re-solve pixi.lock instead of installing it as locked.
+requires-pixi = ">=0.83"
+
+[tool.pixi.dependencies]
+python = "3.13.*"
+numpy = ">=2.1"
+
+[tool.pixi.pypi-dependencies]
+example_package = { path = ".", editable = true }
+
+[tool.pixi.feature.dev.dependencies]
+black = "*"
+isort = "*"
+flake8 = "*"
+flake8-bugbear = "*"
+flake8-docstrings = "*"
+pep8-naming = "*"
+mypy = "*"
+pytest = "*"
+pytest-cov = "*"
+
+[tool.pixi.feature.docs.dependencies]
+zensical = "*"
+mkdocstrings-python = "*"
+
+[tool.pixi.feature.build.dependencies]
+python-build = "*"
+twine = "*"
+
+[tool.pixi.environments]
+default = { features = ["dev", "docs", "build"], solve-group = "default" }
+
+[tool.pixi.tasks]
+format = "isort src tests && black src tests"
+format-check = "isort --check-only --diff src tests && black --check --diff src tests"
+lint = "flake8 src tests"
+typecheck = "mypy"
+test = "pytest"
+check = { depends-on = ["format-check", "lint", "typecheck", "test"] }
+docs = "zensical build --strict --clean"
+build = "python -m build && twine check dist/*"
+
+# ---------------------------------------------------------------------------
+# Tool settings. flake8 does not read pyproject.toml; see .flake8.
+# ---------------------------------------------------------------------------
+
+[tool.black]
+line-length = 80
+target-version = ["py313"]
+
+[tool.isort]
+profile = "black"
+line_length = 80
+src_paths = ["src", "tests"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = [
+    "--strict-markers",
+    "--cov=example_package",
+    "--cov-report=term-missing",
+    "--cov-fail-under=90",
+]
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+files = ["src", "tests"]
