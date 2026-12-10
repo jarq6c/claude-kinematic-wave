@@ -1,3 +1,3 @@
 # API reference
 
-::: example_package.metrics
+::: kinematic_wave_solver.metrics

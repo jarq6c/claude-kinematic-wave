@@ -1,10 +1,10 @@
-"""Tests for example_package.metrics, covering REQ-001-NSE in SPEC.md."""
+"""Tests for kinematic_wave_solver.metrics, covering REQ-001-NSE in SPEC.md."""
 
 import numpy as np
 import pytest
 from numpy.typing import NDArray
 
-from example_package.metrics import nash_sutcliffe_efficiency
+from kinematic_wave_solver.metrics import nash_sutcliffe_efficiency
 
 # ---------------------------------------------------------------------------
 # Acceptance criteria 1 and 2, plus other known values

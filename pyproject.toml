@@ -3,12 +3,12 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "example_package"
+name = "kinematic_wave_solver"
 dynamic = ["version"]
 description = "Example package for the Claude Code Python project template."
 readme = "README.md"
 authors = [
-    { name = "Author Name", email = "author@email.com" },
+    { name = "Jason Regina", email = "jason.regina@noaa.gov" },
 ]
 license = "Apache-2.0"
 license-files = ["LICENSE"]
@@ -26,22 +26,22 @@ classifiers = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/jarq6c/claude-python-template"
-Documentation = "https://jarq6c.github.io/claude-python-template"
-Repository = "https://github.com/jarq6c/claude-python-template"
-"Bug Tracker" = "https://github.com/jarq6c/claude-python-template/issues"
+Homepage = "https://github.com/jarq6c/claude-kinematic-wave"
+Documentation = "https://jarq6c.github.io/claude-kinematic-wave"
+Repository = "https://github.com/jarq6c/claude-kinematic-wave"
+"Bug Tracker" = "https://github.com/jarq6c/claude-kinematic-wave/issues"
 
 [tool.hatch.version]
 # The version is written once, in the package itself. The pattern matches the
 # annotated assignment that STYLE.md requires.
-path = "src/example_package/__init__.py"
+path = "src/kinematic_wave_solver/__init__.py"
 pattern = '^__version__: str = "(?P<version>[^"]+)"'
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/example_package"]
+packages = ["src/kinematic_wave_solver"]
 
 [tool.hatch.build.targets.sdist]
-include = ["src/example_package", "tests", "README.md", "LICENSE"]
+include = ["src/kinematic_wave_solver", "tests", "README.md", "LICENSE"]
 
 # ---------------------------------------------------------------------------
 # Pixi workspace: development environments and tasks.
@@ -58,7 +58,7 @@ python = "3.13.*"
 numpy = ">=2.1"
 
 [tool.pixi.pypi-dependencies]
-example_package = { path = ".", editable = true }
+kinematic_wave_solver = { path = ".", editable = true }
 
 [tool.pixi.feature.dev.dependencies]
 black = "*"
@@ -109,7 +109,7 @@ src_paths = ["src", "tests"]
 testpaths = ["tests"]
 addopts = [
     "--strict-markers",
-    "--cov=example_package",
+    "--cov=kinematic_wave_solver",
     "--cov-report=term-missing",
     "--cov-fail-under=90",
 ]

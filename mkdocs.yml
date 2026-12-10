@@ -1,7 +1,7 @@
-site_name: example_package
+site_name: kinematic_wave_solver
 site_description: Example package for the Claude Code Python project template.
-site_url: https://jarq6c.github.io/claude-python-template/
-repo_url: https://github.com/jarq6c/claude-python-template
+site_url: https://jarq6c.github.io/claude-kinematic-wave/
+repo_url: https://github.com/jarq6c/claude-kinematic-wave
 
 theme:
   name: material
