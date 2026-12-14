@@ -428,7 +428,9 @@ part of this project. Its code and tests will be removed in a later PR.
 ## References
 
 - Hydrologic Engineering Center. (n.d.). Kinematic wave transform model. In
-  *HEC-HMS technical reference manual*. U.S. Army Corps of Engineers.
+  *HEC-HMS technical reference manual* (online version). U.S. Army Corps of
+  Engineers. Retrieved December 4, 2026, from
+  <https://www.hec.usace.army.mil/confluence/hmsdocs/hmstrm>
 
 ## Open design questions
 
