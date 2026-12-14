@@ -224,7 +224,7 @@ part of this project. Its code and tests will be removed in a later PR.
         number_of_rainfall_steps: int,
         number_of_time_steps: int,
         number_of_segments: int,
-    ) -> Hydrograph
+    ) -> OverlandFlowResult
     ```
 
   - Inputs:
@@ -241,8 +241,8 @@ part of this project. Its code and tests will be removed in a later PR.
       during which rain falls.
     - `number_of_time_steps`: total number of time steps to simulate.
     - `number_of_segments`: number of equal distance steps along the plane.
-  - Returns: a `Hydrograph`, a frozen dataclass in the same module, in
-    physical units, with these attributes:
+  - Returns: an `OverlandFlowResult`, a frozen dataclass in the same module,
+    in physical units, with these attributes:
     - `time`: one-dimensional `numpy.float64` array of times from 0 to
       `number_of_time_steps * time_step` at every time step, in seconds.
     - `unit_discharge`: one-dimensional `numpy.float64` array, the same
@@ -341,19 +341,19 @@ part of this project. Its code and tests will be removed in a later PR.
 
 ### REQ-004-DIM: Scale a hydrograph to dimensionless form
 
-- **Description:** Provide a function that converts a hydrograph in physical
-  units to a dimensionless one, with time and unit discharge each scaled
-  from 0.0 to 1.0. Scaled time is time divided by the last time in the
-  hydrograph. Scaled discharge is unit discharge divided by the peak (the
-  largest) unit discharge in the hydrograph.
+- **Description:** Provide a function that converts the outlet hydrograph
+  in an `OverlandFlowResult`, which is in physical units, to a dimensionless
+  one, with time and unit discharge each scaled from 0.0 to 1.0. Scaled time
+  is time divided by the last time in the result. Scaled discharge is unit
+  discharge divided by the peak (the largest) unit discharge in the result.
 - **Interface:**
   - Module: `kinematic_wave_solver.dimensionless`
   - Signature:
-    `make_dimensionless(hydrograph: Hydrograph) -> DimensionlessHydrograph`
-  - Inputs: `hydrograph`, the result of `simulate_overland_flow`.
+    `make_dimensionless(result: OverlandFlowResult) -> DimensionlessHydrograph`
+  - Inputs: `result`, the return value of `simulate_overland_flow`.
   - Returns: a `DimensionlessHydrograph`, a frozen dataclass in the same
     module with two one-dimensional `numpy.float64` arrays of the same
-    length as the input, and their units:
+    length as the input's `time`, and their units:
     - `scaled_time`: dimensionless time, from 0.0 to 1.0.
     - `scaled_discharge`: dimensionless unit discharge, from 0.0 to 1.0.
     - `units`: a read-only mapping from `"scaled_time"` and
@@ -367,7 +367,7 @@ part of this project. Its code and tests will be removed in a later PR.
   - For the reference case, the largest value of `scaled_discharge` is
     exactly 1.0, every value is between 0.0 and 1.0, and the values equal
     `unit_discharge` divided by its largest value.
-  - A hydrograph whose unit discharge is all zero raises `ValueError`.
+  - A result whose unit discharge is all zero raises `ValueError`.
 
 ## Constraints
 
