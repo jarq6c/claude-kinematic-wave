@@ -69,9 +69,8 @@ readable solver whose results can be checked against analytical solutions.
 - Rainfall that varies in time (hyetographs) or in space.
 - Infiltration models other than a constant rate, such as Green-Ampt or
   initial-and-constant losses.
-- U.S. customary units. All inputs and outputs use SI units, except that
-  rainfall and infiltration rates are in millimeters per hour, and flow
-  depth and the water totals are in millimeters to match them.
+- U.S. customary units, for now. All computation uses SI units (see Units
+  under Background). Support for U.S. customary units may be added later.
 - The HEC-HMS standard-form scheme (its Equation 9), the switch between
   schemes on its stability factor, and adaptive time stepping. Inputs that
   violate the stability condition are rejected instead.
@@ -102,6 +101,14 @@ distance down the plane (m), $t$ time (s), $r$ the rainfall rate (m/s),
 $f_a$ the actual infiltration rate (m/s), $S_0$ the bed slope (m/m), and $n$
 the Manning roughness coefficient (s/m^(1/3)). Per unit width, the flow area
 $A$ in HEC-HMS equals $h$.
+
+**Units.** Every equation in this section, and all computation, uses SI
+units: meters, seconds, and the SI form of Manning's equation (coefficient
+1.0, not the U.S. customary 1.486). Inputs given in other units are
+converted to SI before computing: rainfall and infiltration rates from
+millimeters per hour to meters per second. Outputs are converted from SI
+after computing: flow depth and the water totals from meters to
+millimeters, to match the rates.
 
 The simplified Manning's equation rests on two assumptions:
 
@@ -186,14 +193,15 @@ $m = 5/3$.
 - Equilibrium depth: $h_e = (i_e L / \alpha)^{1/m}$.
 - Time to equilibrium: $t_e = \left( L / (\alpha i_e^{m-1}) \right)^{1/m}$.
 - Rising limb, for $0 \le t \le t_e$: $h(t) = i_e t$.
-- Recession, after rainfall stops at $t_r \ge t_e$: depth falls at rate $f$
-  along each characteristic. Each outlet depth $h$ between 0 and $h_e$
-  occurs at time $t = t_r + (h_0 - h) / f$, where
+- Recession, after rainfall stops at $t_r \ge t_e$, for $f > 0$: depth
+  falls at rate $f$ along each characteristic. Each outlet depth $h$
+  between 0 and $h_e$ occurs at time $t = t_r + (h_0 - h) / f$, where
   $x_0 = (f L + \alpha h^m) / r$ is where that characteristic started when
   rain stopped, and $h_0 = (i_e x_0 / \alpha)^{1/m}$ is its depth then.
-- The outlet goes dry ($h = 0$) at
+- For $f > 0$, the outlet goes dry ($h = 0$) at
   $t_d = t_r + \left( i_e f L / (r \alpha) \right)^{1/m} / f$, and the
-  whole plane is dry from then on.
+  whole plane is dry from then on. With $f = 0$, the plane never dries,
+  and these two formulas do not apply.
 
 ### Reference case
 
@@ -267,17 +275,20 @@ part of this project. Its code and tests will be removed in a later PR.
     - `number_of_segments`: number of equal distance steps along the plane.
   - Returns: an `OverlandFlowResult`, a frozen dataclass in the same module,
     with these attributes:
-    - `time`: one-dimensional `numpy.float64` array of times from 0 to
-      `number_of_time_steps * time_step` at every time step, in seconds.
-    - `flow_depth`: one-dimensional `numpy.float64` array, the same length
-      as `time`, of flow depth at the outlet at each time, in millimeters,
-      the same length unit as the rainfall and infiltration rates.
-    - `total_rainfall`, `total_infiltration`, `final_storage`: the totals
-      defined under Numerical scheme, as floats: depths of water per unit
+    - `time` (`numpy.typing.NDArray[numpy.float64]`): one-dimensional array
+      of times from 0 to `number_of_time_steps * time_step` at every time
+      step, in seconds.
+    - `flow_depth` (`numpy.typing.NDArray[numpy.float64]`): one-dimensional
+      array, the same length as `time`, of flow depth at the outlet at each
+      time, in millimeters, the same length unit as the rainfall and
+      infiltration rates.
+    - `total_rainfall`, `total_infiltration`, `final_storage` (`float`):
+      the totals defined under Numerical scheme, as depths of water per unit
       area of the plane, in millimeters.
-    - `units`: a read-only mapping from the name of each attribute above to
-      its unit, as a UDUNITS string: `"s"` for `time`, and `"mm"` for
-      `flow_depth` and the three totals.
+    - `units` (`collections.abc.Mapping[str, str]`): a read-only mapping
+      from the name of each attribute above to its unit, as a UDUNITS
+      string: `"s"` for `time`, and `"mm"` for `flow_depth` and the three
+      totals.
   - Raises `ValueError`, with a message naming the argument, if:
     - any argument is not finite;
     - `plane_length`, `slope`, `roughness`, or `time_step` is not greater
@@ -339,13 +350,15 @@ part of this project. Its code and tests will be removed in a later PR.
 - **Interface:**
   - Module: `kinematic_wave_solver.plotting`
   - Signature:
-    `plot_hydrograph(result: OverlandFlowResult) -> dict[str, Any]`
+    `plot_hydrograph(result: OverlandFlowResult) -> HydrographFigure`
   - Inputs: `result`, the return value of `simulate_overland_flow`
     (REQ-002-KWS) or `make_dimensionless` (REQ-004-DIM).
-  - Returns: a dictionary with exactly two keys:
-    - `"data"`: a list holding one `plotly.graph_objects.Scatter`, drawn as
-      a line.
-    - `"layout"`: a `plotly.graph_objects.Layout`.
+  - Returns: a `HydrographFigure`, a `typing.TypedDict` defined in the same
+    module, so the result is a plain dictionary at run time, with exactly
+    two keys:
+    - `"data"` (`list[plotly.graph_objects.Scatter]`): a list holding one
+      scatter trace, drawn as a line.
+    - `"layout"` (`plotly.graph_objects.Layout`): the figure layout.
   - Axis titles have the form `"<quantity> (<unit>)"`: `"Time"` and
     `"Flow depth"`, each followed by its unit from `result.units`. A
     dimensionless unit, `"1"`, is shown as `"-"`.
@@ -380,7 +393,8 @@ part of this project. Its code and tests will be removed in a later PR.
   - Module: `kinematic_wave_solver.dimensionless`
   - Signature:
     `make_dimensionless(result: OverlandFlowResult) -> OverlandFlowResult`
-  - Inputs: `result`, the return value of `simulate_overland_flow`.
+  - Inputs: `result`, any `OverlandFlowResult`: the return value of
+    `simulate_overland_flow`, or of an earlier call to `make_dimensionless`.
   - Returns: a new `OverlandFlowResult` whose `time` and `flow_depth` are
     scaled, whose `units` map `time` and `flow_depth` to `"1"`, the UDUNITS
     string for a dimensionless value, and whose totals and their units equal
@@ -415,5 +429,12 @@ part of this project. Its code and tests will be removed in a later PR.
 
 ## Open design questions
 
-- None at this time. Choices made while drafting are listed in the PR for
-  review.
+- **Which conservation form.** Review asked for "the conservation form."
+  HEC-HMS's own conservation form (its Equations 13-15) computes flow at
+  node $i$ from the storage change at node $i-1$. Used on its own, as a
+  prototype showed, it puts the first node at equilibrium immediately and
+  gives errors of thousands of percent, because HEC-HMS uses it only as a
+  fallback when its stability factor exceeds 1. This spec therefore uses
+  the standard explicit upwind conservation form under Numerical scheme.
+  Confirm this choice, or ask for HEC-HMS Equations 13-15 with tolerances
+  they can meet.
