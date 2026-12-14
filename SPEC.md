@@ -427,10 +427,10 @@ part of this project. Its code and tests will be removed in a later PR.
 
 ## References
 
-- Hydrologic Engineering Center. (n.d.). Kinematic wave transform model. In
-  *HEC-HMS technical reference manual* (online version). U.S. Army Corps of
-  Engineers. Retrieved December 4, 2026, from
-  <https://www.hec.usace.army.mil/confluence/hmsdocs/hmstrm>
+- U.S. Army Corps of Engineers, Hydrologic Engineering Center. (n.d.).
+  Kinematic wave channel routing model. *HEC-HMS Technical Reference Manual*.
+  Retrieved December 14, 2026, from
+  <https://www.hec.usace.army.mil/confluence/hmsdocs/hmstrm/channel-flow/kinematic-wave-channel-routing-model>
 
 ## Open design questions
 
