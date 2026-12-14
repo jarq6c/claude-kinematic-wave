@@ -69,8 +69,9 @@ readable solver whose results can be checked against analytical solutions.
 - Rainfall that varies in time (hyetographs) or in space.
 - Infiltration models other than a constant rate, such as Green-Ampt or
   initial-and-constant losses.
-- U.S. customary units. All inputs and outputs use SI units, except the
-  rainfall and infiltration rates, which use millimeters per hour.
+- U.S. customary units. All inputs and outputs use SI units, except that
+  rainfall and infiltration rates are in millimeters per hour, and flow
+  depth and the water totals are in millimeters to match them.
 - The HEC-HMS standard-form scheme (its Equation 9), the switch between
   schemes on its stability factor, and adaptive time stepping. Inputs that
   violate the stability condition are rejected instead.
@@ -110,9 +111,6 @@ The simplified Manning's equation rests on two assumptions:
   slope) and the water surface slope are approximated by the bed slope:
   $S_f \approx S_0$. Pressure and acceleration terms in the momentum equation
   are neglected, so depth is locally uniform.
-
-For brevity, the analytical solutions below write Manning's equation as
-$q = \alpha h^m$, with $\alpha = S_0^{1/2} / n$ and $m = 5/3$.
 
 Rainfall and infiltration are accounted for separately. Rain falls at a
 constant rate $r$ for the first $t_r$ seconds and then stops. Infiltration
@@ -162,14 +160,15 @@ leaving at node $N$. And it can start from a dry plane: the same scheme
 written in $q$ advances $q$ at the wave speed $c = dq/dh$, which is zero
 when $q = 0$, so a plane that starts dry would never begin to flow.
 
-Over the whole simulation, these totals per unit width balance exactly,
-apart from floating-point round-off:
+Over the whole simulation, these totals balance exactly, apart from
+floating-point round-off. Each is a depth of water per unit area of the
+plane: a volume per unit width divided by the plane length $L$.
 
-- Rainfall: $\Delta t \, N \Delta x \sum_{k=0}^{K-1} r_k$.
-- Infiltration: $\Delta x \sum_{k=0}^{K-1} \sum_{i=1}^{N} F_{i,k}$.
+- Rainfall: $\Delta t \sum_{k=0}^{K-1} r_k$.
+- Infiltration: $(1/N) \sum_{k=0}^{K-1} \sum_{i=1}^{N} F_{i,k}$.
 - Outflow:
-  $\Delta t \, (S_0^{1/2} / n) \sum_{k=0}^{K-1} h_{N,k}^{5/3}$.
-- Storage at the end: $\Delta x \sum_{i=1}^{N} h_{i,K}$.
+  $(\Delta t / L) \, (S_0^{1/2} / n) \sum_{k=0}^{K-1} h_{N,k}^{5/3}$.
+- Storage at the end: $(1/N) \sum_{i=1}^{N} h_{i,K}$.
 
 The scheme is stable when the Courant number $c \Delta t / \Delta x$ is at
 most 1, where $c = (5/3)(S_0^{1/2} / n) h^{2/3}$ is the kinematic wave
@@ -180,7 +179,9 @@ $h_e$ given below.
 
 For a plane of length $L$, starting dry, with rainfall rate $r$ greater
 than the infiltration capacity $f$, the method of characteristics gives
-these outlet depths, used as test oracles:
+these outlet depths, used as test oracles. For brevity, they write
+Manning's equation as $q = \alpha h^m$, with $\alpha = S_0^{1/2} / n$ and
+$m = 5/3$.
 
 - Equilibrium depth: $h_e = (i_e L / \alpha)^{1/m}$.
 - Time to equilibrium: $t_e = \left( L / (\alpha i_e^{m-1}) \right)^{1/m}$.
@@ -211,9 +212,9 @@ Several acceptance criteria use this case:
 | Number of segments | 50 |
 
 Derived values: $\alpha = 1.0$ m^(1/3)/s, $i_e = 40$ mm/h
-$= 1.1111 \times 10^{-5}$ m/s, $h_e = 1.6883 \times 10^{-2}$ m,
-$t_e = 1519.5$ s, $t_d = 5914.1$ s, a total rainfall of 5.0 m² per unit
-width, and a Courant number of 0.110.
+$= 1.1111 \times 10^{-5}$ m/s, $h_e = 16.883$ mm, $t_e = 1519.5$ s,
+$t_d = 5914.1$ s, a total rainfall of 50.0 mm, and a Courant number of
+0.110.
 
 ## Requirements
 
@@ -269,13 +270,14 @@ part of this project. Its code and tests will be removed in a later PR.
     - `time`: one-dimensional `numpy.float64` array of times from 0 to
       `number_of_time_steps * time_step` at every time step, in seconds.
     - `flow_depth`: one-dimensional `numpy.float64` array, the same length
-      as `time`, of flow depth at the outlet at each time, in meters.
+      as `time`, of flow depth at the outlet at each time, in millimeters,
+      the same length unit as the rainfall and infiltration rates.
     - `total_rainfall`, `total_infiltration`, `final_storage`: the totals
-      defined under Numerical scheme, as floats, in square meters (cubic
-      meters per unit width).
+      defined under Numerical scheme, as floats: depths of water per unit
+      area of the plane, in millimeters.
     - `units`: a read-only mapping from the name of each attribute above to
-      its unit, as a UDUNITS string: `"s"` for `time`, `"m"` for
-      `flow_depth`, and `"m2"` for the three totals.
+      its unit, as a UDUNITS string: `"s"` for `time`, and `"mm"` for
+      `flow_depth` and the three totals.
   - Raises `ValueError`, with a message naming the argument, if:
     - any argument is not finite;
     - `plane_length`, `slope`, `roughness`, or `time_step` is not greater
@@ -294,9 +296,9 @@ part of this project. Its code and tests will be removed in a later PR.
   - For the reference case, between $0.1 t_e$ and $0.8 t_e$ (152 s to
     1216 s), every flow depth is within 1% of the rising-limb solution
     $i_e t$. For example, at $t = 760$ s the solution is
-    $8.4444 \times 10^{-3}$ m.
+    8.4444 mm.
   - For the reference case, between $1.2 t_e$ and $t_r$ (1824 s to 3600 s),
-    every flow depth is within 1% of $h_e = 1.6883 \times 10^{-2}$ m.
+    every flow depth is within 1% of $h_e = 16.883$ mm.
   - For the reference case, after rainfall stops, for every flow depth
     greater than $0.05 h_e$, its time differs from the recession solution's
     time for that depth by no more than $0.02 t_e$ (30 s).
@@ -305,17 +307,17 @@ part of this project. Its code and tests will be removed in a later PR.
     exactly 0.
   - Infiltration continues after rain stops: for the reference case,
     `total_infiltration` is greater than
-    $10 \text{ mm/h} \times L \times t_r = 1.0$ m².
-  - For the reference case, `total_rainfall` is 5.0 m², within $10^{-12}$
-    in relative terms.
+    $10 \text{ mm/h} \times t_r = 10.0$ mm.
+  - For the reference case, `total_rainfall` is 50.0 mm, within
+    $10^{-12}$ in relative terms.
   - Total mass balance: for the reference case,
     `total_rainfall - total_infiltration - total_outflow - final_storage`
     is within $10^{-10} \times$ `total_rainfall` of 0, where
-    `total_outflow` is
-    $\Delta t \, (S_0^{1/2} / n) \sum_{k=0}^{K-1} h_{N,k}^{5/3}$, computed
-    from `flow_depth` and the inputs.
-  - For the reference case, `units` maps `time` to `"s"`, `flow_depth` to
-    `"m"`, and each total to `"m2"`, and it cannot be changed.
+    `total_outflow` is the outflow total defined under Numerical scheme,
+    in millimeters, computed from `flow_depth` (converted to meters) and
+    the inputs.
+  - For the reference case, `units` maps `time` to `"s"`, and
+    `flow_depth` and each total to `"mm"`, and it cannot be changed.
   - Every flow depth is greater than or equal to 0.
   - When the infiltration rate equals or exceeds the rainfall rate, every
     flow depth is exactly 0, and `total_infiltration` equals
@@ -355,7 +357,7 @@ part of this project. Its code and tests will be removed in a later PR.
     `"lines"`, whose x values equal `time` and whose y values equal
     `flow_depth`.
   - For the reference case, the x-axis title is "Time (s)" and the y-axis
-    title is "Flow depth (m)".
+    title is "Flow depth (mm)".
   - For the reference case made dimensionless, the x-axis title is
     "Time (-)" and the y-axis title is "Flow depth (-)".
   - `plotly.graph_objects.Figure(**figure)` builds a figure from the result
@@ -392,7 +394,7 @@ part of this project. Its code and tests will be removed in a later PR.
     every value is between 0.0 and 1.0, and the values equal the original
     `flow_depth` divided by its largest value.
   - For the reference case, the result's `units` map `time` and
-    `flow_depth` to `"1"` and each total to `"m2"`, and the totals equal
+    `flow_depth` to `"1"` and each total to `"mm"`, and the totals equal
     the input's.
   - Applying `make_dimensionless` to its own output returns equal values.
   - A result whose flow depth is all zero raises `ValueError`.
