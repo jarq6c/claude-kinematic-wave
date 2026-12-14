@@ -71,9 +71,12 @@ readable solver whose results can be checked against analytical solutions.
   initial-and-constant losses.
 - U.S. customary units, for now. All computation uses SI units (see Units
   under Background). Support for U.S. customary units may be added later.
-- The HEC-HMS standard-form scheme (its Equation 9), the switch between
-  schemes on its stability factor, and adaptive time stepping. Inputs that
-  violate the stability condition are rejected instead.
+- The HEC-HMS schemes: its standard form (Equation 9), its conservation
+  form (Equations 13-15), the switch between them on its stability factor,
+  and adaptive time stepping. HEC-HMS is a loose guide to the problem, not
+  a specification of the method. The scheme is the explicit upwind
+  conservation form under Numerical scheme, and inputs that violate its
+  stability condition are rejected.
 - Unit discharge as public output, and flow depth at points other than the
   outlet.
 - Rendering or displaying figures, and depending on Panel. The figure is
@@ -429,12 +432,4 @@ part of this project. Its code and tests will be removed in a later PR.
 
 ## Open design questions
 
-- **Which conservation form.** Review asked for "the conservation form."
-  HEC-HMS's own conservation form (its Equations 13-15) computes flow at
-  node $i$ from the storage change at node $i-1$. Used on its own, as a
-  prototype showed, it puts the first node at equilibrium immediately and
-  gives errors of thousands of percent, because HEC-HMS uses it only as a
-  fallback when its stability factor exceeds 1. This spec therefore uses
-  the standard explicit upwind conservation form under Numerical scheme.
-  Confirm this choice, or ask for HEC-HMS Equations 13-15 with tolerances
-  they can meet.
+- None at this time.
