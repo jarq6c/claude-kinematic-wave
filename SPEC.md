@@ -333,9 +333,12 @@ part of this project. Its code and tests will be removed in a later PR.
   - For the reference case, `units` maps `time` to `"s"`, and
     `flow_depth` and each total to `"mm"`, and it cannot be changed.
   - Every flow depth is greater than or equal to 0.
-  - When the infiltration rate equals or exceeds the rainfall rate, every
-    flow depth is exactly 0, and `total_infiltration` equals
-    `total_rainfall` within $10^{-12}$ in relative terms.
+  - When the rainfall rate is 0, with an infiltration rate of 0 or any
+    positive value, every flow depth is exactly 0, and `total_rainfall`,
+    `total_infiltration`, and `final_storage` are exactly 0.
+  - When the rainfall rate is positive and the infiltration rate equals or
+    exceeds it, every flow depth is exactly 0, and `total_infiltration`
+    equals `total_rainfall` within $10^{-12}$ in relative terms.
   - When the number of rainfall steps is 0, every flow depth is exactly 0.
   - Inputs that give a Courant number above 1, such as the reference case
     with a time step of 20 s and 100 segments (Courant number 2.19), raise
@@ -390,8 +393,9 @@ part of this project. Its code and tests will be removed in a later PR.
   `OverlandFlowResult` with its outlet hydrograph made dimensionless: time
   and flow depth each scaled from 0.0 to 1.0, and their units recorded as
   dimensionless. Scaled time is time divided by the last time. Scaled depth
-  is flow depth divided by the peak (the largest) flow depth. The totals and
-  their units are copied unchanged.
+  is flow depth divided by the peak (the largest) flow depth; when the peak
+  is 0, as when no rainfall becomes runoff, every scaled depth is 0. The
+  totals and their units are copied unchanged.
 - **Interface:**
   - Module: `kinematic_wave_solver.dimensionless`
   - Signature:
@@ -402,8 +406,8 @@ part of this project. Its code and tests will be removed in a later PR.
     scaled, whose `units` map `time` and `flow_depth` to `"1"`, the UDUNITS
     string for a dimensionless value, and whose totals and their units equal
     the input's.
-  - Raises `ValueError` if the peak flow depth is 0, because the depth
-    cannot be scaled.
+  - Raises `ValueError` if any flow depth is negative, because the solver
+    never produces one.
 - **Acceptance criteria:**
   - For the reference case, the scaled `time` starts at exactly 0.0 and
     ends at exactly 1.0, and equals the original `time / 10800`.
@@ -414,7 +418,10 @@ part of this project. Its code and tests will be removed in a later PR.
     `flow_depth` to `"1"` and each total to `"mm"`, and the totals equal
     the input's.
   - Applying `make_dimensionless` to its own output returns equal values.
-  - A result whose flow depth is all zero raises `ValueError`.
+  - A result whose flow depth is all zero, such as one with a rainfall
+    rate of 0, returns scaled flow depths that are all exactly 0 and a
+    scaled `time` that ends at exactly 1.0, without raising.
+  - A result with a negative flow depth raises `ValueError`.
 
 ## Constraints
 
