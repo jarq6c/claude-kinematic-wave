@@ -1,10 +1,14 @@
 # kinematic_wave_solver
 
-`kinematic_wave_solver` is the example project in a template for Python projects
-developed with [Claude Code](https://code.claude.com/docs). It provides one
-function, `nash_sutcliffe_efficiency`, which scores simulated streamflow against
-observed streamflow. Its purpose is to show how a requirement in `SPEC.md`
-becomes tested code.
+`kinematic_wave_solver` simulates runoff from a single, uniform hillslope (an
+overland flow plane) during and after a storm. It solves the one-dimensional
+kinematic wave equation with an explicit, first-order upwind finite-difference
+scheme, given a rainfall rate, an infiltration rate, the slope, and Manning's
+roughness, and its results can be checked against analytical solutions.
+
+The package is in early development. The solver, a hydrograph plot, and a
+dimensionless form of the hydrograph are specified in `SPEC.md` and will be
+documented here as they are added.
 
 ## Installation
 
@@ -14,21 +18,6 @@ installing pixi, clone the repository and run:
 ```bash
 pixi install
 ```
-
-## Usage
-
-```python
-from kinematic_wave_solver.metrics import nash_sutcliffe_efficiency
-
-nash_sutcliffe_efficiency(
-    simulated=[2.0, 3.0, 2.0, 4.0, 4.0],
-    observed=[1.0, 3.0, 2.0, 5.0, 4.0],
-)
-# 0.8
-```
-
-See the [API reference](api.md) for the full interface, including the errors it
-raises.
 
 ## Development
 

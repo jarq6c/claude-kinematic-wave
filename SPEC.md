@@ -235,7 +235,8 @@ adds public code, and acceptance criteria.
 ### REQ-001-NSE: Compute the Nash-Sutcliffe efficiency (withdrawn)
 
 Withdrawn: this requirement belonged to the template's example and is not
-part of this project. Its code and tests will be removed in a later PR.
+part of this project. Its code and tests were removed by the change that
+closed issue #4.
 
 ### REQ-002-KWS: Simulate the outlet hydrograph of an overland flow plane
 

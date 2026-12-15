@@ -1,5 +1,5 @@
 site_name: kinematic_wave_solver
-site_description: Example package for the Claude Code Python project template.
+site_description: Explicit kinematic wave solver for overland flow on a hillslope plane.
 site_url: https://jarq6c.github.io/claude-kinematic-wave/
 repo_url: https://github.com/jarq6c/claude-kinematic-wave
 

@@ -1,7 +1,8 @@
-"""Example package for the Claude Code Python project template.
+"""Explicit kinematic wave solver for overland flow on a hillslope plane.
 
-The package exists to show how a requirement in ``SPEC.md`` becomes tested
-code written to the conventions in ``STYLE.md``.
+The package simulates the outlet hydrograph of a single, uniform overland flow
+plane under constant rainfall and infiltration rates, as specified in
+``SPEC.md``. The solver is in early development.
 """
 
 # The single source of the package version. hatchling reads it at build time;
