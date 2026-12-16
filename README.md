@@ -11,13 +11,13 @@ an infiltration rate, the slope, and Manning's roughness. Its results can be
 checked against analytical solutions, which makes it useful for teaching and
 for testing ideas.
 
-The package is in early development. [SPEC.md](SPEC.md) describes what it will
-provide:
+The package is in early development. [SPEC.md](SPEC.md) describes what it
+provides:
 
-- `simulate_overland_flow`: the flow depth hydrograph at the outlet, with
-  water balance totals (REQ-002-KWS);
-- `plot_hydrograph`: a Plotly figure of the hydrograph (REQ-003-PLOT);
-- `make_dimensionless`: the hydrograph scaled to dimensionless form
+- `simulate_overland_flow` (available): the flow depth hydrograph at the
+  outlet, with water balance totals (REQ-002-KWS);
+- `plot_hydrograph` (planned): a Plotly figure of the hydrograph (REQ-003-PLOT);
+- `make_dimensionless` (planned): the hydrograph scaled to dimensionless form
   (REQ-004-DIM).
 
 ## Installation
