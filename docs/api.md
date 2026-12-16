@@ -1,3 +1,3 @@
 # API reference
 
-::: kinematic_wave_solver.metrics
+::: kinematic_wave_solver

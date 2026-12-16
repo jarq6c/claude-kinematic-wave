@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "kinematic_wave_solver"
 dynamic = ["version"]
-description = "Example package for the Claude Code Python project template."
+description = "Explicit kinematic wave solver for overland flow on a hillslope plane."
 readme = "README.md"
 authors = [
     { name = "Jason Regina", email = "jason.regina@noaa.gov" },
