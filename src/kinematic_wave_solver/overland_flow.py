@@ -223,6 +223,9 @@ def simulate_overland_flow(
     time.flags.writeable = False
     flow_depth.flags.writeable = False
 
+    # SPEC.md defines total rainfall as dt * sum(r_k). Since r_k is the
+    # constant rate for the first K_r steps and 0 after, that sum equals
+    # dt * K_r * r, computed here directly to avoid summation round-off.
     total_rainfall = (
         time_step
         * number_of_rainfall_steps
