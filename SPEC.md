@@ -113,6 +113,22 @@ millimeters per hour to meters per second. Outputs are converted from SI
 after computing: flow depth and the water totals from meters to
 millimeters, to match the rates.
 
+**Unit strings.** Results record each unit as a member of `UnitString`,
+an `enum.StrEnum` in `kinematic_wave_solver.overland_flow`. Each member is
+a string that the default unit registry of the
+[pint](https://pypi.org/project/Pint/) package parses, written with SI
+symbols:
+
+| Member | Value | Meaning |
+|---|---|---|
+| `UnitString.SECOND` | `"s"` | seconds |
+| `UnitString.MILLIMETER` | `"mm"` | millimeters |
+| `UnitString.DIMENSIONLESS` | `"dimensionless"` | a dimensionless value |
+
+Because the members are strings, callers can compare them with plain
+strings and turn a value and its unit into a pint quantity. pint is not
+needed to run the package.
+
 The simplified Manning's equation rests on two assumptions:
 
 - **Wide channel.** The plane is a very wide, shallow channel, so the
@@ -289,10 +305,14 @@ closed issue #4.
     - `total_rainfall`, `total_infiltration`, `final_storage` (`float`):
       the totals defined under Numerical scheme, as depths of water per unit
       area of the plane, in millimeters.
-    - `units` (`collections.abc.Mapping[str, str]`): a read-only mapping
-      from the name of each attribute above to its unit, as a UDUNITS
-      string: `"s"` for `time`, and `"mm"` for `flow_depth` and the three
+    - `units` (`OverlandFlowResultUnits`): the unit of each attribute
+      above (see Unit strings under Background): `UnitString.SECOND` for
+      `time`, and `UnitString.MILLIMETER` for `flow_depth` and the three
       totals.
+  - `OverlandFlowResultUnits` is a frozen dataclass in the same module
+    with one `UnitString` field for each attribute of `OverlandFlowResult`
+    other than `units`: `time`, `flow_depth`, `total_rainfall`,
+    `total_infiltration`, and `final_storage`.
   - Raises `ValueError`, with a message naming the argument, if:
     - any argument is not finite;
     - `plane_length`, `slope`, `roughness`, or `time_step` is not greater
@@ -331,8 +351,18 @@ closed issue #4.
     `total_outflow` is the outflow total defined under Numerical scheme,
     in millimeters, computed from `flow_depth` (converted to meters) and
     the inputs.
-  - For the reference case, `units` maps `time` to `"s"`, and
-    `flow_depth` and each total to `"mm"`, and it cannot be changed.
+  - For the reference case, `units` equals
+    `OverlandFlowResultUnits(time=UnitString.SECOND,
+    flow_depth=UnitString.MILLIMETER,
+    total_rainfall=UnitString.MILLIMETER,
+    total_infiltration=UnitString.MILLIMETER,
+    final_storage=UnitString.MILLIMETER)`, and its fields cannot be
+    reassigned.
+  - The field names of `OverlandFlowResultUnits` are exactly the field
+    names of `OverlandFlowResult` other than `units`.
+  - Every `UnitString` member parses with pint's default unit registry:
+    `SECOND` with the dimensions of time, `MILLIMETER` of length, and
+    `DIMENSIONLESS` as dimensionless.
   - Every flow depth is greater than or equal to 0.
   - When the rainfall rate is 0, with an infiltration rate of 0 or any
     positive value, every flow depth is exactly 0, and `total_rainfall`,
@@ -367,8 +397,9 @@ closed issue #4.
       scatter trace, drawn as a line.
     - `"layout"` (`plotly.graph_objects.Layout`): the figure layout.
   - Axis titles have the form `"<quantity> (<unit>)"`: `"Time"` and
-    `"Flow depth"`, each followed by its unit from `result.units`. A
-    dimensionless unit, `"1"`, is shown as `"-"`.
+    `"Flow depth"`, followed by `result.units.time` and
+    `result.units.flow_depth`, each written as its string value with no
+    special cases, so a dimensionless axis reads `"(dimensionless)"`.
   - Raises `ImportError` with a message naming the optional dependency to
     install when Plotly is not installed.
 - **Acceptance criteria:**
@@ -379,7 +410,8 @@ closed issue #4.
   - For the reference case, the x-axis title is "Time (s)" and the y-axis
     title is "Flow depth (mm)".
   - For the reference case made dimensionless, the x-axis title is
-    "Time (-)" and the y-axis title is "Flow depth (-)".
+    "Time (dimensionless)" and the y-axis title is
+    "Flow depth (dimensionless)".
   - `plotly.graph_objects.Figure(**figure)` builds a figure from the result
     without error.
   - Setting the scatter's `y` to new values changes the dictionary's
@@ -404,9 +436,9 @@ closed issue #4.
   - Inputs: `result`, any `OverlandFlowResult`: the return value of
     `simulate_overland_flow`, or of an earlier call to `make_dimensionless`.
   - Returns: a new `OverlandFlowResult` whose `time` and `flow_depth` are
-    scaled, whose `units` map `time` and `flow_depth` to `"1"`, the UDUNITS
-    string for a dimensionless value, and whose totals and their units equal
-    the input's.
+    scaled, whose `units` has `time` and `flow_depth` set to
+    `UnitString.DIMENSIONLESS` (see Unit strings under Background), and
+    whose totals and their units equal the input's.
   - Raises `ValueError` if any flow depth is negative, because the solver
     never produces one.
 - **Acceptance criteria:**
@@ -415,9 +447,13 @@ closed issue #4.
   - For the reference case, the largest scaled flow depth is exactly 1.0,
     every value is between 0.0 and 1.0, and the values equal the original
     `flow_depth` divided by its largest value.
-  - For the reference case, the result's `units` map `time` and
-    `flow_depth` to `"1"` and each total to `"mm"`, and the totals equal
-    the input's.
+  - For the reference case, the result's `units` equals
+    `OverlandFlowResultUnits(time=UnitString.DIMENSIONLESS,
+    flow_depth=UnitString.DIMENSIONLESS,
+    total_rainfall=UnitString.MILLIMETER,
+    total_infiltration=UnitString.MILLIMETER,
+    final_storage=UnitString.MILLIMETER)`, and the totals equal the
+    input's.
   - Applying `make_dimensionless` to its own output returns equal values.
   - A result whose flow depth is all zero, such as one with a rainfall
     rate of 0, returns scaled flow depths that are all exactly 0 and a
@@ -429,7 +465,8 @@ closed issue #4.
 - Python 3.13 or newer.
 - NumPy is the only required runtime dependency. Plotly is an optional
   dependency, needed only for plotting (REQ-003-PLOT). Panel is not a
-  dependency.
+  dependency. pint is a development dependency, used only by tests to check
+  unit strings; it is not a runtime dependency.
 - Development environments are supported on `linux-64` only, for now.
 - Licensed under the Apache License 2.0.
 
