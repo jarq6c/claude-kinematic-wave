@@ -16,8 +16,13 @@ import numpy as np
 from numpy.typing import NDArray
 
 SECONDS_PER_HOUR: float = 3600.0
+"""Number of seconds in one hour."""
+
 MILLIMETERS_PER_METER: float = 1000.0
+"""Number of millimeters in one meter."""
+
 MANNING_EXPONENT: float = 5.0 / 3.0
+"""Exponent on flow depth in Manning's equation for a wide plane."""
 
 _UNITS: Mapping[str, str] = MappingProxyType(
     {
@@ -45,11 +50,12 @@ class OverlandFlowResult:
         Read-only one-dimensional array, the same length as ``time``, of flow
         depth at the outlet, in the unit given by ``units["flow_depth"]``.
     total_rainfall : float
-        Rainfall over the whole simulation, as a depth of water per unit area
-        of the plane, in the unit given by ``units["total_rainfall"]``.
+        Accumulated rainfall over the whole simulation, as a depth of water
+        per unit area of the plane, in the unit given by
+        ``units["total_rainfall"]``.
     total_infiltration : float
-        Infiltration over the whole simulation, as a depth of water per unit
-        area of the plane, in the unit given by
+        Accumulated infiltration over the whole simulation, as a depth of
+        water per unit area of the plane, in the unit given by
         ``units["total_infiltration"]``.
     final_storage : float
         Water on the plane at the end of the simulation, as a depth per unit

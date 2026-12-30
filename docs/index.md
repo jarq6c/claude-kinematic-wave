@@ -36,7 +36,7 @@ result = simulate_overland_flow(
     time_step=2.0,  # s
     number_of_rainfall_steps=1800,  # rain for 3600 s
     number_of_time_steps=5400,  # simulate 10800 s
-    number_of_segments=50,
+    number_of_segments=50,  # grid spacing 100 m / 50 = 2 m
 )
 result.flow_depth.max()  # peak outlet depth, about 16.9 mm
 result.total_infiltration  # about 14.2 mm
