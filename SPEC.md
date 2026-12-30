@@ -398,8 +398,8 @@ closed issue #4.
     - `"layout"` (`plotly.graph_objects.Layout`): the figure layout.
   - Axis titles have the form `"<quantity> (<unit>)"`: `"Time"` and
     `"Flow depth"`, followed by `result.units.time` and
-    `result.units.flow_depth`. `UnitString.DIMENSIONLESS` is shown as
-    `"-"`.
+    `result.units.flow_depth`, each written as its string value with no
+    special cases, so a dimensionless axis reads `"(dimensionless)"`.
   - Raises `ImportError` with a message naming the optional dependency to
     install when Plotly is not installed.
 - **Acceptance criteria:**
@@ -410,7 +410,8 @@ closed issue #4.
   - For the reference case, the x-axis title is "Time (s)" and the y-axis
     title is "Flow depth (mm)".
   - For the reference case made dimensionless, the x-axis title is
-    "Time (-)" and the y-axis title is "Flow depth (-)".
+    "Time (dimensionless)" and the y-axis title is
+    "Flow depth (dimensionless)".
   - `plotly.graph_objects.Figure(**figure)` builds a figure from the result
     without error.
   - Setting the scatter's `y` to new values changes the dictionary's
