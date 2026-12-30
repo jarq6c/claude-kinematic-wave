@@ -1,8 +1,8 @@
 """Tests of the basic behavior of simulate_overland_flow (REQ-002-KWS).
 
-These cover return types, the shape of the time axis, units, immutability,
-and every error the function can raise. Water totals and the analytical
-solutions are tested in their own modules.
+These cover return types, the shape of the time axis, units and their pint
+compatibility, immutability, and every error the function can raise. Water
+totals and the analytical solutions are tested in their own modules.
 """
 
 import dataclasses
@@ -10,10 +10,13 @@ import math
 from typing import TypedDict
 
 import numpy as np
+import pint
 import pytest
 
 from kinematic_wave_solver.overland_flow import (
     OverlandFlowResult,
+    OverlandFlowResultUnits,
+    UnitString,
     simulate_overland_flow,
 )
 
@@ -135,21 +138,75 @@ def test_flow_depth_is_never_negative(valid_inputs: SimulationInputs) -> None:
 
 
 @pytest.mark.parametrize("inputs", [REFERENCE_CASE], ids=["reference"])
-def test_units_are_udunits_strings(inputs: SimulationInputs) -> None:
+def test_units_match_each_attribute(inputs: SimulationInputs) -> None:
     result = simulate_overland_flow(**inputs)
-    assert dict(result.units) == {
-        "time": "s",
-        "flow_depth": "mm",
-        "total_rainfall": "mm",
-        "total_infiltration": "mm",
-        "final_storage": "mm",
-    }
+    assert result.units == OverlandFlowResultUnits(
+        time=UnitString.SECOND,
+        flow_depth=UnitString.MILLIMETER,
+        total_rainfall=UnitString.MILLIMETER,
+        total_infiltration=UnitString.MILLIMETER,
+        final_storage=UnitString.MILLIMETER,
+    )
 
 
-def test_units_cannot_be_changed() -> None:
+def test_unit_fields_cannot_be_reassigned() -> None:
     result = simulate_overland_flow(**REFERENCE_CASE)
-    with pytest.raises(TypeError):
-        result.units["time"] = "h"  # type: ignore[index]  # read-only
+    with pytest.raises(dataclasses.FrozenInstanceError):
+        result.units.time = UnitString.MILLIMETER  # type: ignore[misc]  # frozen
+
+
+def test_unit_fields_name_every_result_attribute() -> None:
+    unit_names = [
+        field.name for field in dataclasses.fields(OverlandFlowResultUnits)
+    ]
+    result_names = [
+        field.name
+        for field in dataclasses.fields(OverlandFlowResult)
+        if field.name != "units"
+    ]
+    assert sorted(unit_names) == sorted(result_names)
+
+
+@pytest.mark.parametrize(
+    ("unit", "plain_string"),
+    [
+        (UnitString.SECOND, "s"),
+        (UnitString.MILLIMETER, "mm"),
+        (UnitString.DIMENSIONLESS, "dimensionless"),
+    ],
+)
+def test_unit_strings_equal_their_plain_values(
+    unit: UnitString, plain_string: str
+) -> None:
+    assert unit == plain_string
+
+
+@pytest.mark.parametrize(
+    ("unit", "dimensionality"),
+    [
+        (UnitString.SECOND, "[time]"),
+        (UnitString.MILLIMETER, "[length]"),
+        # pint writes "no dimensions" as an empty dimensionality string.
+        (UnitString.DIMENSIONLESS, ""),
+    ],
+)
+def test_unit_strings_parse_with_pint(
+    unit: UnitString, dimensionality: str
+) -> None:
+    registry = pint.UnitRegistry()
+    assert registry.Unit(unit).dimensionality == registry.get_dimensionality(
+        dimensionality
+    )
+
+
+def test_every_unit_string_is_tested() -> None:
+    # The two tests above list members by hand; this catches a new member
+    # that was added to UnitString without a pint test.
+    assert set(UnitString) == {
+        UnitString.SECOND,
+        UnitString.MILLIMETER,
+        UnitString.DIMENSIONLESS,
+    }
 
 
 def test_attributes_cannot_be_reassigned() -> None:
