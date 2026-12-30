@@ -70,6 +70,7 @@ pep8-naming = "*"
 mypy = "*"
 pytest = "*"
 pytest-cov = "*"
+pint = "*"
 
 [tool.pixi.feature.docs.dependencies]
 zensical = "*"

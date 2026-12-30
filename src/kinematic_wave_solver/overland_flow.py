@@ -8,9 +8,8 @@ and depths are returned in millimeters.
 """
 
 import math
-from collections.abc import Mapping
 from dataclasses import dataclass
-from types import MappingProxyType
+from enum import StrEnum
 
 import numpy as np
 from numpy.typing import NDArray
@@ -24,15 +23,54 @@ MILLIMETERS_PER_METER: float = 1000.0
 MANNING_EXPONENT: float = 5.0 / 3.0
 """Exponent on flow depth in Manning's equation for a wide plane."""
 
-_UNITS: Mapping[str, str] = MappingProxyType(
-    {
-        "time": "s",
-        "flow_depth": "mm",
-        "total_rainfall": "mm",
-        "total_infiltration": "mm",
-        "final_storage": "mm",
-    }
-)
+
+class UnitString(StrEnum):
+    """Unit of a result value, as a string that pint can parse.
+
+    Each member's value is a unit expression, written with SI symbols, that
+    the default unit registry of the pint package parses. Because members
+    are strings, they compare equal to their plain string values, and a
+    value with its unit can become a pint quantity, for example
+    ``pint.UnitRegistry().Quantity(result.final_storage,
+    result.units.final_storage)``. pint is not needed to run the package.
+    """
+
+    SECOND = "s"
+    """Seconds."""
+
+    MILLIMETER = "mm"
+    """Millimeters."""
+
+    DIMENSIONLESS = "dimensionless"
+    """A dimensionless value."""
+
+
+@dataclass(frozen=True)
+class OverlandFlowResultUnits:
+    """Unit of each value in an ``OverlandFlowResult``.
+
+    Each field has the same name as the ``OverlandFlowResult`` attribute it
+    describes.
+
+    Attributes
+    ----------
+    time : UnitString
+        Unit of ``time``.
+    flow_depth : UnitString
+        Unit of ``flow_depth``.
+    total_rainfall : UnitString
+        Unit of ``total_rainfall``.
+    total_infiltration : UnitString
+        Unit of ``total_infiltration``.
+    final_storage : UnitString
+        Unit of ``final_storage``.
+    """
+
+    time: UnitString
+    flow_depth: UnitString
+    total_rainfall: UnitString
+    total_infiltration: UnitString
+    final_storage: UnitString
 
 
 @dataclass(frozen=True, eq=False)
@@ -45,24 +83,24 @@ class OverlandFlowResult:
     ----------
     time : numpy.ndarray
         Read-only one-dimensional array of the time at every time step, in
-        the unit given by ``units["time"]``.
+        the unit given by ``units.time``.
     flow_depth : numpy.ndarray
         Read-only one-dimensional array, the same length as ``time``, of flow
-        depth at the outlet, in the unit given by ``units["flow_depth"]``.
+        depth at the outlet, in the unit given by ``units.flow_depth``.
     total_rainfall : float
         Accumulated rainfall over the whole simulation, as a depth of water
         per unit area of the plane, in the unit given by
-        ``units["total_rainfall"]``.
+        ``units.total_rainfall``.
     total_infiltration : float
         Accumulated infiltration over the whole simulation, as a depth of
         water per unit area of the plane, in the unit given by
-        ``units["total_infiltration"]``.
+        ``units.total_infiltration``.
     final_storage : float
         Water on the plane at the end of the simulation, as a depth per unit
-        area of the plane, in the unit given by ``units["final_storage"]``.
-    units : collections.abc.Mapping
-        Read-only mapping from each attribute name above to its unit, as a
-        UDUNITS string.
+        area of the plane, in the unit given by ``units.final_storage``.
+    units : OverlandFlowResultUnits
+        Unit of each attribute above, as a ``UnitString`` that pint can
+        parse.
     """
 
     time: NDArray[np.float64]
@@ -70,7 +108,7 @@ class OverlandFlowResult:
     total_rainfall: float
     total_infiltration: float
     final_storage: float
-    units: Mapping[str, str]
+    units: OverlandFlowResultUnits
 
 
 def simulate_overland_flow(
@@ -249,7 +287,13 @@ def simulate_overland_flow(
         total_rainfall=total_rainfall,
         total_infiltration=total_infiltration,
         final_storage=final_storage,
-        units=_UNITS,
+        units=OverlandFlowResultUnits(
+            time=UnitString.SECOND,
+            flow_depth=UnitString.MILLIMETER,
+            total_rainfall=UnitString.MILLIMETER,
+            total_infiltration=UnitString.MILLIMETER,
+            final_storage=UnitString.MILLIMETER,
+        ),
     )
 
 
